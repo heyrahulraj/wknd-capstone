@@ -16,6 +16,7 @@ function decorateSocialLink(a) {
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
+  a.title = 'Visit this social network profile';
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -58,6 +59,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
+    cta.title = 'Read more about this adventure';
     body.append(cta);
   }
 
@@ -196,6 +198,7 @@ function readDynamicConfig(block, defaults = {}) {
 function buildFilterTabs(values, cardEls, filterKey) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
+  nav.title = 'Filter adventures by activity type';
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');

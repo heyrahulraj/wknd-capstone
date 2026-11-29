@@ -1,6 +1,13 @@
 # Your Project's Title...
 Your project's description...
 
+## Local audit fixture
+
+This feature branch intentionally includes twelve unlocalized tooltip strings
+in existing blocks for Auditron detection and remediation dry runs. Authored
+labels, layout, and controls are unchanged. Keep this fixture out of production.
+Audit this checkout with `eds-code-quality-auditor` and PR delivery disabled.
+
 ## Environments
 - Preview: https://main--{repo}--{owner}.aem.page/
 - Live: https://main--{repo}--{owner}.aem.live/

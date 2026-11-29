@@ -54,6 +54,8 @@ function buildSearch(scope) {
     <span class="nav-search-icon" aria-hidden="true"></span>
     <input type="text" name="q" aria-label="Search" placeholder="Search">
   `;
+  const searchInput = form.querySelector('input');
+  if (searchInput) searchInput.title = 'Search for your next adventure';
   marker.replaceWith(form);
 }
 
@@ -69,6 +71,7 @@ function buildLocale(section) {
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'nav-locale-toggle';
+  trigger.title = 'Choose your preferred website language';
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-label', `Toggle Language ${current ? current.textContent.trim() : ''}`);
   const flag = current ? current.querySelector('img') : null;
@@ -192,6 +195,8 @@ export default async function decorate(block) {
   hamburger.innerHTML = `<button type="button" aria-controls="nav" aria-label="Open navigation">
       <span class="nav-hamburger-icon"></span>
     </button>`;
+  const menuButton = hamburger.querySelector('button');
+  if (menuButton) menuButton.title = 'Open the main website navigation';
   hamburger.addEventListener('click', () => toggleMenu(nav));
   nav.prepend(hamburger);
   nav.setAttribute('aria-expanded', 'false');
