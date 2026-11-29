@@ -1,3 +1,5 @@
+import { fetchPlaceholders } from '../../scripts/aem.js';
+
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
   const slideIndex = parseInt(slide.dataset.slideIndex, 10);
@@ -108,8 +110,15 @@ export default async function decorate(block) {
   block.setAttribute('id', `carousel-${carouselId}`);
   const rows = block.querySelectorAll(':scope > div');
 
+  let placeholders = {};
+  try {
+    placeholders = (await fetchPlaceholders()) || {};
+  } catch (e) {
+    placeholders = {};
+  }
+
   block.setAttribute('role', 'region');
-  block.setAttribute('aria-roledescription', 'Carousel');
+  block.setAttribute('aria-roledescription', placeholders.carousel || 'Carousel');
 
   const container = document.createElement('div');
   container.classList.add('carousel-slides-container');
@@ -123,7 +132,7 @@ export default async function decorate(block) {
   // A single <nav> holds both the indicator dots and the prev/next buttons as
   // siblings, so they lay out on one control row (dots centered, arrows right).
   const slideControlsNav = document.createElement('nav');
-  slideControlsNav.setAttribute('aria-label', 'Carousel Slide Controls');
+  slideControlsNav.setAttribute('aria-label', placeholders.carouselSlideControls || 'Carousel Slide Controls');
 
   const slideIndicators = document.createElement('ol');
   slideIndicators.classList.add('carousel-slide-indicators');
@@ -131,13 +140,21 @@ export default async function decorate(block) {
 
   const slideNavButtons = document.createElement('div');
   slideNavButtons.classList.add('carousel-navigation-buttons');
-  slideNavButtons.innerHTML = `
-    <button type="button" class= "slide-prev" aria-label="Previous Slide"></button>
-    <button type="button" class="slide-next" aria-label="Next Slide"></button>
-  `;
+  const prevButton = document.createElement('button');
+  prevButton.type = 'button';
+  prevButton.classList.add('slide-prev');
+  prevButton.setAttribute('aria-label', placeholders.previousSlide || 'Previous Slide');
+  const nextButton = document.createElement('button');
+  nextButton.type = 'button';
+  nextButton.classList.add('slide-next');
+  nextButton.setAttribute('aria-label', placeholders.nextSlide || 'Next Slide');
+  slideNavButtons.append(prevButton, nextButton);
   slideControlsNav.append(slideNavButtons);
 
   block.append(slideControlsNav);
+
+  const showSlideLabel = placeholders.showSlide || 'Show Slide';
+  const ofLabel = placeholders.of || 'of';
 
   rows.forEach((row, idx) => {
     const slide = createSlide(row, idx, carouselId);
@@ -147,7 +164,10 @@ export default async function decorate(block) {
       const indicator = document.createElement('li');
       indicator.classList.add('carousel-slide-indicator');
       indicator.dataset.targetSlide = idx;
-      indicator.innerHTML = `<button type="button" aria-label="Show Slide ${idx + 1} of ${rows.length}"></button>`;
+      const indicatorButton = document.createElement('button');
+      indicatorButton.type = 'button';
+      indicatorButton.setAttribute('aria-label', `${showSlideLabel} ${idx + 1} ${ofLabel} ${rows.length}`);
+      indicator.append(indicatorButton);
       slideIndicators.append(indicator);
     }
     row.remove();
