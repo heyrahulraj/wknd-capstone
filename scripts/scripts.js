@@ -176,11 +176,24 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Ensures the first image (LCP candidate) is never lazy-loaded.
+ * @param {Element} main The main element
+ */
+function eagerLoadFirstImage(main) {
+  const img = main.querySelector('img');
+  if (img) {
+    img.setAttribute('loading', 'eager');
+    img.setAttribute('fetchpriority', 'high');
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
+  eagerLoadFirstImage(main);
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
