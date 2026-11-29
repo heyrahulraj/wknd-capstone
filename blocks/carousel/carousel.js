@@ -1,3 +1,5 @@
+import { fetchPlaceholders } from '../../scripts/aem.js';
+
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
   const slideIndex = parseInt(slide.dataset.slideIndex, 10);
@@ -108,6 +110,12 @@ export default async function decorate(block) {
   block.setAttribute('id', `carousel-${carouselId}`);
   const rows = block.querySelectorAll(':scope > div');
 
+  const placeholders = await fetchPlaceholders();
+  const browseSlidesTitle = placeholders.carouselBrowseSlides || 'Browse the available carousel slides';
+  const previousSlideTitle = placeholders.carouselPreviousSlide || 'View the previous adventure slide';
+  const nextSlideTitle = placeholders.carouselNextSlide || 'View the next adventure slide';
+  const jumpToSlideTitle = placeholders.carouselJumpToSlide || 'Jump to this adventure slide';
+
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Carousel');
 
@@ -123,7 +131,7 @@ export default async function decorate(block) {
   // A single <nav> holds both the indicator dots and the prev/next buttons as
   // siblings, so they lay out on one control row (dots centered, arrows right).
   const slideControlsNav = document.createElement('nav');
-  slideControlsNav.title = 'Browse the available carousel slides';
+  slideControlsNav.title = browseSlidesTitle;
   slideControlsNav.setAttribute('aria-label', 'Carousel Slide Controls');
 
   const slideIndicators = document.createElement('ol');
@@ -138,8 +146,8 @@ export default async function decorate(block) {
   `;
   const previousButton = slideNavButtons.querySelector('.slide-prev');
   const nextButton = slideNavButtons.querySelector('.slide-next');
-  if (previousButton) previousButton.title = 'View the previous adventure slide';
-  if (nextButton) nextButton.title = 'View the next adventure slide';
+  if (previousButton) previousButton.title = previousSlideTitle;
+  if (nextButton) nextButton.title = nextSlideTitle;
   slideControlsNav.append(slideNavButtons);
 
   block.append(slideControlsNav);
@@ -154,7 +162,7 @@ export default async function decorate(block) {
       indicator.dataset.targetSlide = idx;
       indicator.innerHTML = `<button type="button" aria-label="Show Slide ${idx + 1} of ${rows.length}"></button>`;
       const indicatorButton = indicator.querySelector('button');
-      if (indicatorButton) indicatorButton.title = 'Jump to this adventure slide';
+      if (indicatorButton) indicatorButton.title = jumpToSlideTitle;
       slideIndicators.append(indicator);
     }
     row.remove();
