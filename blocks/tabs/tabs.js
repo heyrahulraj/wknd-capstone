@@ -12,6 +12,7 @@ export default async function decorate(block) {
   // build tablist
   const tablist = document.createElement('div');
   tablist.className = 'tabs-list';
+  tablist.title = 'Explore the available adventure categories';
   tablist.setAttribute('role', 'tablist');
 
   const rows = [...block.children];
@@ -34,6 +35,7 @@ export default async function decorate(block) {
     // build tab button from the label cell
     const button = document.createElement('button');
     button.className = 'tabs-tab';
+    button.title = 'Select this adventure content panel';
     button.id = `tab-${id}`;
     button.innerHTML = labelCell.innerHTML;
     button.setAttribute('aria-controls', `tabpanel-${id}`);

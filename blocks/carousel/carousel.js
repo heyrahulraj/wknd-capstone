@@ -123,6 +123,7 @@ export default async function decorate(block) {
   // A single <nav> holds both the indicator dots and the prev/next buttons as
   // siblings, so they lay out on one control row (dots centered, arrows right).
   const slideControlsNav = document.createElement('nav');
+  slideControlsNav.title = 'Browse the available carousel slides';
   slideControlsNav.setAttribute('aria-label', 'Carousel Slide Controls');
 
   const slideIndicators = document.createElement('ol');
@@ -135,6 +136,10 @@ export default async function decorate(block) {
     <button type="button" class= "slide-prev" aria-label="Previous Slide"></button>
     <button type="button" class="slide-next" aria-label="Next Slide"></button>
   `;
+  const previousButton = slideNavButtons.querySelector('.slide-prev');
+  const nextButton = slideNavButtons.querySelector('.slide-next');
+  if (previousButton) previousButton.title = 'View the previous adventure slide';
+  if (nextButton) nextButton.title = 'View the next adventure slide';
   slideControlsNav.append(slideNavButtons);
 
   block.append(slideControlsNav);
@@ -148,6 +153,8 @@ export default async function decorate(block) {
       indicator.classList.add('carousel-slide-indicator');
       indicator.dataset.targetSlide = idx;
       indicator.innerHTML = `<button type="button" aria-label="Show Slide ${idx + 1} of ${rows.length}"></button>`;
+      const indicatorButton = indicator.querySelector('button');
+      if (indicatorButton) indicatorButton.title = 'Jump to this adventure slide';
       slideIndicators.append(indicator);
     }
     row.remove();
