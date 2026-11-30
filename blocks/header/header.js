@@ -1,3 +1,5 @@
+import { fetchPlaceholders } from '../../scripts/aem.js';
+
 // media query match that indicates desktop width
 const isDesktop = window.matchMedia('(min-width: 900px)');
 
@@ -41,8 +43,9 @@ function resolveImagePaths(scope, base) {
  * On DA/EDS the `:search:` token is rendered as an icon span
  * (`<span class="icon icon-search">`), so match either form.
  * @param {Element} scope The section that may contain the search marker
+ * @param {Object} placeholders Localized placeholder strings
  */
-function buildSearch(scope) {
+function buildSearch(scope, placeholders) {
   const marker = [...scope.querySelectorAll('p')].find((p) => p.textContent.trim() === ':search:')
     || scope.querySelector('.icon-search')?.closest('p');
   if (!marker) return;
@@ -55,7 +58,7 @@ function buildSearch(scope) {
     <input type="text" name="q" aria-label="Search" placeholder="Search">
   `;
   const searchInput = form.querySelector('input');
-  if (searchInput) searchInput.title = 'Search for your next adventure';
+  if (searchInput) searchInput.title = placeholders.searchTitle || 'Search for your next adventure';
   marker.replaceWith(form);
 }
 
@@ -63,17 +66,19 @@ function buildSearch(scope) {
  * Wires the locale selector: the first list in the utility section becomes a
  * click-toggle dropdown whose trigger shows the current locale + flag.
  * @param {Element} section The utility section
+ * @param {Object} placeholders Localized placeholder strings
  */
-function buildLocale(section) {
+function buildLocale(section, placeholders) {
   const list = section.querySelector('ul');
   if (!list) return;
   const current = list.querySelector('li a');
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'nav-locale-toggle';
-  trigger.title = 'Choose your preferred website language';
+  trigger.title = placeholders.localeToggleTitle || 'Choose your preferred website language';
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-label', `Toggle Language ${current ? current.textContent.trim() : ''}`);
+  const toggleLabel = placeholders.toggleLanguage || 'Toggle Language';
+  trigger.setAttribute('aria-label', `${toggleLabel} ${current ? current.textContent.trim() : ''}`);
   const flag = current ? current.querySelector('img') : null;
   trigger.innerHTML = `${flag ? flag.outerHTML : ''}<span>${current ? current.textContent.trim() : 'Language'}</span>`;
 
@@ -153,7 +158,10 @@ function markActiveNavLink(section) {
  * @param {Element} block The header block element
  */
 export default async function decorate(block) {
-  const fragment = await fetchNav();
+  const [fragment, placeholders] = await Promise.all([
+    fetchNav(),
+    fetchPlaceholders().catch(() => ({})),
+  ]);
   block.textContent = '';
   if (!fragment) return;
 
@@ -171,7 +179,7 @@ export default async function decorate(block) {
   });
 
   const navUtility = nav.querySelector('.nav-utility');
-  if (navUtility) buildLocale(navUtility);
+  if (navUtility) buildLocale(navUtility, placeholders);
 
   const navBrand = nav.querySelector('.nav-brand');
   if (navBrand) {
@@ -180,7 +188,7 @@ export default async function decorate(block) {
 
   const navSections = nav.querySelector('.nav-sections');
   if (navSections) {
-    buildSearch(navSections);
+    buildSearch(navSections, placeholders);
     markActiveNavLink(navSections);
   }
 
@@ -196,7 +204,7 @@ export default async function decorate(block) {
       <span class="nav-hamburger-icon"></span>
     </button>`;
   const menuButton = hamburger.querySelector('button');
-  if (menuButton) menuButton.title = 'Open the main website navigation';
+  if (menuButton) menuButton.title = placeholders.openMainNavigation || 'Open the main website navigation';
   hamburger.addEventListener('click', () => toggleMenu(nav));
   nav.prepend(hamburger);
   nav.setAttribute('aria-expanded', 'false');
