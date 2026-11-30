@@ -1,4 +1,4 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, fetchPlaceholders } from '../../scripts/aem.js';
 import { queryPages, normalisePath } from '../../scripts/query-index.js';
 
 // Inline SVG glyphs for the social links in the `people` variant. Keyed by the
@@ -11,12 +11,12 @@ const SOCIAL_ICONS = {
 
 // Replace the text of a social link in the `people` variant with an inline icon
 // (keeping the network name as the accessible label).
-function decorateSocialLink(a) {
+function decorateSocialLink(a, placeholders) {
   const key = a.textContent.trim().toLowerCase();
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
-  a.title = 'Visit this social network profile';
+  if (placeholders.socialProfileTitle) a.title = placeholders.socialProfileTitle;
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -33,8 +33,9 @@ const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="fa
  * section — a lock ribbon badge (top-left), a READ MORE CTA below the subtitle,
  * and the image moved to the bottom. Title/subtitle restyling is CSS-only.
  * @param {HTMLLIElement} li
+ * @param {object} placeholders
  */
-function decorateMemberOnlyCard(li) {
+function decorateMemberOnlyCard(li, placeholders) {
   // 1. lock badge (yellow ribbon in CSS, black padlock SVG on top)
   const lock = document.createElement('span');
   lock.className = 'card-lock';
@@ -59,7 +60,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
-    cta.title = 'Read more about this adventure';
+    if (placeholders.readMoreTitle) cta.title = placeholders.readMoreTitle;
     body.append(cta);
   }
 
@@ -195,10 +196,10 @@ function readDynamicConfig(block, defaults = {}) {
  * on cards whose `data-<filter>` doesn't match. Mirrors the retired
  * adventure-list block's markup/classes so the ported CSS applies unchanged.
  */
-function buildFilterTabs(values, cardEls, filterKey) {
+function buildFilterTabs(values, cardEls, filterKey, placeholders) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
-  nav.title = 'Filter adventures by activity type';
+  if (placeholders.filterAdventuresTitle) nav.title = placeholders.filterAdventuresTitle;
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');
@@ -271,8 +272,9 @@ function buildDynamicCard(row) {
  *
  * @param {Element} block
  * @param {object} [defaults] variant defaults for the marker (prefix/filter)
+ * @param {object} [placeholders] translated UI strings
  */
-async function decorateDynamic(block, defaults = {}) {
+async function decorateDynamic(block, defaults = {}, placeholders = {}) {
   const config = readDynamicConfig(block, defaults);
   if (!config) {
     block.replaceChildren();
@@ -304,21 +306,31 @@ async function decorateDynamic(block, defaults = {}) {
   if (config.filter) {
     const values = [...new Set(rows.map((r) => (r[config.filter] || '').trim()).filter(Boolean))].sort();
     if (values.length) {
-      block.replaceChildren(buildFilterTabs(values, cardEls, config.filter), ul);
+      block.replaceChildren(buildFilterTabs(values, cardEls, config.filter, placeholders), ul);
       return;
     }
   }
   block.replaceChildren(ul);
 }
 
-export default function decorate(block) {
+async function loadPlaceholders() {
+  try {
+    return (await fetchPlaceholders()) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export default async function decorate(block) {
+  const placeholders = await loadPlaceholders();
+
   // adventures: index-driven grid + activity filter tabs (defaults baked in)
   if (block.classList.contains('adventures')) {
-    decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
+    await decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' }, placeholders);
     return;
   }
   if (block.classList.contains('dynamic')) {
-    decorateDynamic(block);
+    await decorateDynamic(block, {}, placeholders);
     return;
   }
 
@@ -353,7 +365,7 @@ export default function decorate(block) {
           const socialRow = document.createElement('p');
           socialRow.className = 'cards-social';
           socialLinks.forEach((a) => {
-            decorateSocialLink(a);
+            decorateSocialLink(a, placeholders);
             // unwrap each link from its own <p> and collect into the icon row
             const wrapper = a.closest('p');
             socialRow.append(a);
@@ -371,7 +383,7 @@ export default function decorate(block) {
     }
 
     // member-only variant: lock badge, READ MORE CTA, image moved to bottom
-    if (isMemberOnly) decorateMemberOnlyCard(li);
+    if (isMemberOnly) decorateMemberOnlyCard(li, placeholders);
 
     ul.append(li);
   });
