@@ -176,6 +176,18 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Marks the first image (LCP candidate) as eager so it is never lazy-loaded.
+ * @param {Element} main The main container element
+ */
+function prioritizeFirstImage(main) {
+  const firstImg = main.querySelector('img');
+  if (firstImg) {
+    firstImg.setAttribute('loading', 'eager');
+    firstImg.setAttribute('fetchpriority', 'high');
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -187,6 +199,7 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  prioritizeFirstImage(main);
 }
 
 /**
@@ -200,7 +213,14 @@ async function loadEager(doc) {
   if (main) {
     decorateMain(main);
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    const firstSection = main.querySelector('.section');
+    // the LCP candidate must never be lazy-loaded
+    const lcpImage = firstSection && firstSection.querySelector('img');
+    if (lcpImage) {
+      lcpImage.setAttribute('loading', 'eager');
+      lcpImage.setAttribute('fetchpriority', 'high');
+    }
+    await loadSection(firstSection, waitForFirstImage);
   }
 
   try {
