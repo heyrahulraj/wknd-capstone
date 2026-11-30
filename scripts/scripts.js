@@ -200,7 +200,11 @@ async function loadEager(doc) {
   if (main) {
     decorateMain(main);
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    const firstSection = main.querySelector('.section');
+    // LCP candidate must never be lazy-loaded
+    const lcpImg = firstSection && firstSection.querySelector('img');
+    if (lcpImg) lcpImg.setAttribute('loading', 'eager');
+    await loadSection(firstSection, waitForFirstImage);
   }
 
   try {
