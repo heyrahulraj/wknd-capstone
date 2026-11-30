@@ -1,4 +1,4 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, fetchPlaceholders } from '../../scripts/aem.js';
 import { queryPages, normalisePath } from '../../scripts/query-index.js';
 
 // Inline SVG glyphs for the social links in the `people` variant. Keyed by the
@@ -10,13 +10,14 @@ const SOCIAL_ICONS = {
 };
 
 // Replace the text of a social link in the `people` variant with an inline icon
-// (keeping the network name as the accessible label).
-function decorateSocialLink(a) {
+// (keeping the network name as the accessible label). The tooltip comes from
+// the `visitSocialProfile` placeholder.
+function decorateSocialLink(a, placeholders = {}) {
   const key = a.textContent.trim().toLowerCase();
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
-  a.title = 'Visit this social network profile';
+  a.title = placeholders.visitSocialProfile || 'Visit this social network profile';
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -33,8 +34,9 @@ const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="fa
  * section — a lock ribbon badge (top-left), a READ MORE CTA below the subtitle,
  * and the image moved to the bottom. Title/subtitle restyling is CSS-only.
  * @param {HTMLLIElement} li
+ * @param {object} [placeholders] localized strings
  */
-function decorateMemberOnlyCard(li) {
+function decorateMemberOnlyCard(li, placeholders = {}) {
   // 1. lock badge (yellow ribbon in CSS, black padlock SVG on top)
   const lock = document.createElement('span');
   lock.className = 'card-lock';
@@ -59,7 +61,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
-    cta.title = 'Read more about this adventure';
+    cta.title = placeholders.readMoreAdventure || 'Read more about this adventure';
     body.append(cta);
   }
 
@@ -195,10 +197,10 @@ function readDynamicConfig(block, defaults = {}) {
  * on cards whose `data-<filter>` doesn't match. Mirrors the retired
  * adventure-list block's markup/classes so the ported CSS applies unchanged.
  */
-function buildFilterTabs(values, cardEls, filterKey) {
+function buildFilterTabs(values, cardEls, filterKey, placeholders = {}) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
-  nav.title = 'Filter adventures by activity type';
+  nav.title = placeholders.filterAdventuresByActivity || 'Filter adventures by activity type';
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');
@@ -304,14 +306,15 @@ async function decorateDynamic(block, defaults = {}) {
   if (config.filter) {
     const values = [...new Set(rows.map((r) => (r[config.filter] || '').trim()).filter(Boolean))].sort();
     if (values.length) {
-      block.replaceChildren(buildFilterTabs(values, cardEls, config.filter), ul);
+      const placeholders = await fetchPlaceholders().catch(() => ({}));
+      block.replaceChildren(buildFilterTabs(values, cardEls, config.filter, placeholders), ul);
       return;
     }
   }
   block.replaceChildren(ul);
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
   // adventures: index-driven grid + activity filter tabs (defaults baked in)
   if (block.classList.contains('adventures')) {
     decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
@@ -328,6 +331,7 @@ export default function decorate(block) {
     return;
   }
 
+  const placeholders = await fetchPlaceholders().catch(() => ({}));
   const isPeople = block.classList.contains('people');
   const isHorizontal = block.classList.contains('horizontal');
   const isMemberOnly = block.classList.contains('member-only');
@@ -353,7 +357,7 @@ export default function decorate(block) {
           const socialRow = document.createElement('p');
           socialRow.className = 'cards-social';
           socialLinks.forEach((a) => {
-            decorateSocialLink(a);
+            decorateSocialLink(a, placeholders);
             // unwrap each link from its own <p> and collect into the icon row
             const wrapper = a.closest('p');
             socialRow.append(a);
@@ -371,7 +375,7 @@ export default function decorate(block) {
     }
 
     // member-only variant: lock badge, READ MORE CTA, image moved to bottom
-    if (isMemberOnly) decorateMemberOnlyCard(li);
+    if (isMemberOnly) decorateMemberOnlyCard(li, placeholders);
 
     ul.append(li);
   });
