@@ -1,3 +1,6 @@
+// golive-guardian: user-facing strings come from the EDS placeholders sheet.
+const placeholders = (typeof window !== 'undefined' && window.placeholders?.default) || {};
+
 // media query match that indicates desktop width
 const isDesktop = window.matchMedia('(min-width: 900px)');
 
@@ -55,7 +58,7 @@ function buildSearch(scope) {
     <input type="text" name="q" aria-label="Search" placeholder="Search">
   `;
   const searchInput = form.querySelector('input');
-  if (searchInput) searchInput.title = 'Search for your next adventure';
+  if (searchInput) searchInput.title = (placeholders.searchForYourNextAdventure ?? 'Search for your next adventure');
   marker.replaceWith(form);
 }
 
@@ -71,9 +74,9 @@ function buildLocale(section) {
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'nav-locale-toggle';
-  trigger.title = 'Choose your preferred website language';
+  trigger.title = (placeholders.chooseYourPreferredWebsiteLanguage ?? 'Choose your preferred website language');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-label', `Toggle Language ${current ? current.textContent.trim() : ''}`);
+  trigger.setAttribute('aria-label', (placeholders.toggleLanguageCurrentCurrentTextcontentTrim ?? `Toggle Language ${current ? current.textContent.trim() : ''}`));
   const flag = current ? current.querySelector('img') : null;
   trigger.innerHTML = `${flag ? flag.outerHTML : ''}<span>${current ? current.textContent.trim() : 'Language'}</span>`;
 
@@ -196,7 +199,7 @@ export default async function decorate(block) {
       <span class="nav-hamburger-icon"></span>
     </button>`;
   const menuButton = hamburger.querySelector('button');
-  if (menuButton) menuButton.title = 'Open the main website navigation';
+  if (menuButton) menuButton.title = (placeholders.openTheMainWebsiteNavigation ?? 'Open the main website navigation');
   hamburger.addEventListener('click', () => toggleMenu(nav));
   nav.prepend(hamburger);
   nav.setAttribute('aria-expanded', 'false');
