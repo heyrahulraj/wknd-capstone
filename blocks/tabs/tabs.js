@@ -1,18 +1,22 @@
 // eslint-disable-next-line import/no-unresolved
-import { toClassName } from '../../scripts/aem.js';
+import { toClassName, fetchPlaceholders } from '../../scripts/aem.js';
 
 /**
  * Tabs block. Each authored row is one tab:
  *   cell 1 = tab label, cell 2 = tab panel content.
  * Builds an accessible tab switcher (role=tab/tablist/tabpanel, aria-selected/
  * aria-hidden) — clicking a tab reveals its panel and hides the others.
+ * User-facing titles come from placeholders (tabsListTitle, tabsSelectTitle).
  * @param {Element} block The tabs block element
  */
 export default async function decorate(block) {
+  const placeholders = await fetchPlaceholders();
+  const { tabsListTitle, tabsSelectTitle } = placeholders;
+
   // build tablist
   const tablist = document.createElement('div');
   tablist.className = 'tabs-list';
-  tablist.title = 'Explore the available adventure categories';
+  if (tabsListTitle) tablist.title = tabsListTitle;
   tablist.setAttribute('role', 'tablist');
 
   const rows = [...block.children];
@@ -35,7 +39,7 @@ export default async function decorate(block) {
     // build tab button from the label cell
     const button = document.createElement('button');
     button.className = 'tabs-tab';
-    button.title = 'Select this adventure content panel';
+    if (tabsSelectTitle) button.title = tabsSelectTitle;
     button.id = `tab-${id}`;
     button.innerHTML = labelCell.innerHTML;
     button.setAttribute('aria-controls', `tabpanel-${id}`);
