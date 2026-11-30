@@ -190,6 +190,20 @@ export function decorateMain(main) {
 }
 
 /**
+ * Marks the first image of the first section as the LCP candidate:
+ * eager loading (blocks may have re-created it as lazy) and high fetch priority.
+ * @param {Element} section The first section
+ */
+async function prioritizeFirstImage(section) {
+  const img = section.querySelector('img');
+  if (img) {
+    img.setAttribute('loading', 'eager');
+    img.setAttribute('fetchpriority', 'high');
+  }
+  await waitForFirstImage(section);
+}
+
+/**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
@@ -200,7 +214,7 @@ async function loadEager(doc) {
   if (main) {
     decorateMain(main);
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    await loadSection(main.querySelector('.section'), prioritizeFirstImage);
   }
 
   try {
