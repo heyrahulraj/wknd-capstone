@@ -190,6 +190,17 @@ export function decorateMain(main) {
 }
 
 /**
+ * Forces the LCP candidate (first image of the first section) to load eagerly,
+ * even if it is already complete, then waits for it.
+ * @param {Element} section The first section
+ */
+async function loadLcpImage(section) {
+  const lcpCandidate = section.querySelector('img');
+  if (lcpCandidate) lcpCandidate.setAttribute('loading', 'eager');
+  await waitForFirstImage(section);
+}
+
+/**
  * Loads everything needed to get to LCP.
  * @param {Element} doc The container element
  */
@@ -200,7 +211,7 @@ async function loadEager(doc) {
   if (main) {
     decorateMain(main);
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    await loadSection(main.querySelector('.section'), loadLcpImage);
   }
 
   try {
