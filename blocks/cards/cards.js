@@ -1,5 +1,9 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, fetchPlaceholders } from '../../scripts/aem.js';
 import { queryPages, normalisePath } from '../../scripts/query-index.js';
+
+// Placeholder values (loaded once in decorate); English strings are fallbacks.
+let placeholders = {};
+const t = (key, fallback) => placeholders[key] || fallback;
 
 // Inline SVG glyphs for the social links in the `people` variant. Keyed by the
 // social network name (matched case-insensitively against the link text).
@@ -16,7 +20,7 @@ function decorateSocialLink(a) {
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
-  a.title = 'Visit this social network profile';
+  a.title = t('visitSocialProfile', 'Visit this social network profile');
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -59,7 +63,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
-    cta.title = 'Read more about this adventure';
+    cta.title = t('readMoreAdventure', 'Read more about this adventure');
     body.append(cta);
   }
 
@@ -130,7 +134,7 @@ function decorateButtonCards(block) {
       // stripped from authored content, so match by "not the link" instead)
       const dateText = [...cell.querySelectorAll('p, span, div')]
         .map((el) => el.textContent.trim())
-        .find((t) => t && t !== src.textContent.trim());
+        .find((t2) => t2 && t2 !== src.textContent.trim());
       if (dateText) {
         const date = document.createElement('span');
         date.className = 'cards-button-date';
@@ -198,7 +202,7 @@ function readDynamicConfig(block, defaults = {}) {
 function buildFilterTabs(values, cardEls, filterKey) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
-  nav.title = 'Filter adventures by activity type';
+  nav.title = t('filterAdventuresByActivity', 'Filter adventures by activity type');
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');
@@ -311,14 +315,20 @@ async function decorateDynamic(block, defaults = {}) {
   block.replaceChildren(ul);
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
+  try {
+    placeholders = await fetchPlaceholders();
+  } catch (e) {
+    placeholders = {};
+  }
+
   // adventures: index-driven grid + activity filter tabs (defaults baked in)
   if (block.classList.contains('adventures')) {
-    decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
+    await decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
     return;
   }
   if (block.classList.contains('dynamic')) {
-    decorateDynamic(block);
+    await decorateDynamic(block);
     return;
   }
 
