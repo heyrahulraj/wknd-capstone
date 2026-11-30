@@ -1,5 +1,24 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, fetchPlaceholders } from '../../scripts/aem.js';
 import { queryPages, normalisePath } from '../../scripts/query-index.js';
+
+// User-facing labels, overridable via the placeholders sheet (camelCased keys).
+const DEFAULT_LABELS = {
+  visitSocialProfile: 'Visit this social network profile',
+  readMoreAboutAdventure: 'Read more about this adventure',
+  filterAdventuresByActivity: 'Filter adventures by activity type',
+};
+let labels = { ...DEFAULT_LABELS };
+
+async function loadLabels() {
+  try {
+    const placeholders = await fetchPlaceholders();
+    Object.keys(DEFAULT_LABELS).forEach((key) => {
+      if (placeholders && placeholders[key]) labels[key] = placeholders[key];
+    });
+  } catch (e) {
+    labels = { ...DEFAULT_LABELS };
+  }
+}
 
 // Inline SVG glyphs for the social links in the `people` variant. Keyed by the
 // social network name (matched case-insensitively against the link text).
@@ -16,7 +35,7 @@ function decorateSocialLink(a) {
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
-  a.title = 'Visit this social network profile';
+  a.title = labels.visitSocialProfile;
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -59,7 +78,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
-    cta.title = 'Read more about this adventure';
+    cta.title = labels.readMoreAboutAdventure;
     body.append(cta);
   }
 
@@ -198,7 +217,7 @@ function readDynamicConfig(block, defaults = {}) {
 function buildFilterTabs(values, cardEls, filterKey) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
-  nav.title = 'Filter adventures by activity type';
+  nav.title = labels.filterAdventuresByActivity;
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');
@@ -311,14 +330,16 @@ async function decorateDynamic(block, defaults = {}) {
   block.replaceChildren(ul);
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
+  await loadLabels();
+
   // adventures: index-driven grid + activity filter tabs (defaults baked in)
   if (block.classList.contains('adventures')) {
-    decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
+    await decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
     return;
   }
   if (block.classList.contains('dynamic')) {
-    decorateDynamic(block);
+    await decorateDynamic(block);
     return;
   }
 
