@@ -176,6 +176,19 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Ensures the first content image (LCP candidate) is never lazy-loaded.
+ * Icons are skipped since they are decorative and intentionally lazy.
+ * @param {Element} main The main container element
+ */
+function eagerLoadFirstImage(main) {
+  const img = main.querySelector('img:not([data-icon-name])');
+  if (img) {
+    img.setAttribute('loading', 'eager');
+    img.setAttribute('fetchpriority', 'high');
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -187,6 +200,7 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  eagerLoadFirstImage(main);
 }
 
 /**
