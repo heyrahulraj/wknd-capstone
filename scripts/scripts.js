@@ -176,6 +176,20 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Marks the likely LCP image (first image of the first section) as eager,
+ * so it is never lazy-loaded, even when it is already complete or cached.
+ * @param {Element} main The main element
+ */
+function prioritizeLCPImage(main) {
+  const firstSection = main.querySelector('.section');
+  const img = firstSection && firstSection.querySelector('img');
+  if (img) {
+    img.setAttribute('loading', 'eager');
+    img.setAttribute('fetchpriority', 'high');
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -187,6 +201,7 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  prioritizeLCPImage(main);
 }
 
 /**
