@@ -53,5 +53,9 @@ export default async function decorate(block) {
     if (classes[i]) section.classList.add(classes[i]);
   });
 
+  // the logo is the first image; don't lazy-load it (LCP candidate on the /footer page)
+  const firstImage = footer.querySelector('img');
+  if (firstImage) firstImage.setAttribute('loading', 'eager');
+
   block.append(footer);
 }

@@ -1,5 +1,27 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, fetchPlaceholders } from '../../scripts/aem.js';
 import { queryPages, normalisePath } from '../../scripts/query-index.js';
+
+// User-facing strings, overridable per locale via the placeholders sheet.
+const DEFAULT_LABELS = {
+  socialProfileLink: 'Visit this social network profile',
+  readMoreAdventure: 'Read more about this adventure',
+  filterAdventuresByActivity: 'Filter adventures by activity type',
+};
+let labels = DEFAULT_LABELS;
+
+async function loadLabels() {
+  try {
+    const placeholders = await fetchPlaceholders();
+    labels = {
+      socialProfileLink: placeholders.socialProfileLink || DEFAULT_LABELS.socialProfileLink,
+      readMoreAdventure: placeholders.readMoreAdventure || DEFAULT_LABELS.readMoreAdventure,
+      filterAdventuresByActivity: placeholders.filterAdventuresByActivity
+        || DEFAULT_LABELS.filterAdventuresByActivity,
+    };
+  } catch (e) {
+    labels = DEFAULT_LABELS;
+  }
+}
 
 // Inline SVG glyphs for the social links in the `people` variant. Keyed by the
 // social network name (matched case-insensitively against the link text).
@@ -16,7 +38,7 @@ function decorateSocialLink(a) {
   const icon = SOCIAL_ICONS[key];
   if (!icon) return;
   a.setAttribute('aria-label', a.textContent.trim());
-  a.title = 'Visit this social network profile';
+  a.title = labels.socialProfileLink;
   a.classList.add('cards-social-link');
   a.innerHTML = icon;
 }
@@ -59,7 +81,7 @@ function decorateMemberOnlyCard(li) {
       cta.textContent = 'READ MORE';
     }
     cta.classList.add('cards-readmore');
-    cta.title = 'Read more about this adventure';
+    cta.title = labels.readMoreAdventure;
     body.append(cta);
   }
 
@@ -198,7 +220,7 @@ function readDynamicConfig(block, defaults = {}) {
 function buildFilterTabs(values, cardEls, filterKey) {
   const nav = document.createElement('nav');
   nav.className = 'cards-filters';
-  nav.title = 'Filter adventures by activity type';
+  nav.title = labels.filterAdventuresByActivity;
   nav.setAttribute('aria-label', `Filter by ${filterKey}`);
   ['All', ...values].forEach((label, i) => {
     const btn = document.createElement('button');
@@ -311,14 +333,16 @@ async function decorateDynamic(block, defaults = {}) {
   block.replaceChildren(ul);
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
+  await loadLabels();
+
   // adventures: index-driven grid + activity filter tabs (defaults baked in)
   if (block.classList.contains('adventures')) {
-    decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
+    await decorateDynamic(block, { prefix: '/us/en/adventures', filter: 'activity' });
     return;
   }
   if (block.classList.contains('dynamic')) {
-    decorateDynamic(block);
+    await decorateDynamic(block);
     return;
   }
 
