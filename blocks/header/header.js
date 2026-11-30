@@ -1,5 +1,20 @@
+import { fetchPlaceholders } from '../../scripts/aem.js';
+
 // media query match that indicates desktop width
 const isDesktop = window.matchMedia('(min-width: 900px)');
+
+// authored placeholders (populated in decorate); empty falls back to defaults
+let placeholders = {};
+
+/**
+ * Returns a placeholder value, or the fallback when no entry is authored.
+ * @param {string} key The placeholder key (camelCase)
+ * @param {string} fallback Default text
+ * @returns {string}
+ */
+function t(key, fallback) {
+  return placeholders[key] || fallback;
+}
 
 /**
  * Fetches the nav fragment. Metadata-independent dual-fetch:
@@ -55,7 +70,7 @@ function buildSearch(scope) {
     <input type="text" name="q" aria-label="Search" placeholder="Search">
   `;
   const searchInput = form.querySelector('input');
-  if (searchInput) searchInput.title = 'Search for your next adventure';
+  if (searchInput) searchInput.title = t('searchTooltip', 'Search for your next adventure');
   marker.replaceWith(form);
 }
 
@@ -71,9 +86,9 @@ function buildLocale(section) {
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'nav-locale-toggle';
-  trigger.title = 'Choose your preferred website language';
+  trigger.title = t('localeTooltip', 'Choose your preferred website language');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-label', `Toggle Language ${current ? current.textContent.trim() : ''}`);
+  trigger.setAttribute('aria-label', `${t('toggleLanguage', 'Toggle Language')} ${current ? current.textContent.trim() : ''}`);
   const flag = current ? current.querySelector('img') : null;
   trigger.innerHTML = `${flag ? flag.outerHTML : ''}<span>${current ? current.textContent.trim() : 'Language'}</span>`;
 
@@ -153,7 +168,11 @@ function markActiveNavLink(section) {
  * @param {Element} block The header block element
  */
 export default async function decorate(block) {
-  const fragment = await fetchNav();
+  const [fragment, loaded] = await Promise.all([
+    fetchNav(),
+    fetchPlaceholders().catch(() => ({})),
+  ]);
+  placeholders = loaded || {};
   block.textContent = '';
   if (!fragment) return;
 
@@ -196,7 +215,7 @@ export default async function decorate(block) {
       <span class="nav-hamburger-icon"></span>
     </button>`;
   const menuButton = hamburger.querySelector('button');
-  if (menuButton) menuButton.title = 'Open the main website navigation';
+  if (menuButton) menuButton.title = t('openNavigationTooltip', 'Open the main website navigation');
   hamburger.addEventListener('click', () => toggleMenu(nav));
   nav.prepend(hamburger);
   nav.setAttribute('aria-expanded', 'false');
