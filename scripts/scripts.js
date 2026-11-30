@@ -50,6 +50,27 @@ async function loadFonts() {
 }
 
 /**
+ * Requests a 1200px wide rendition of the social preview images so that
+ * og:image / twitter:image meet the recommended minimum width.
+ */
+function optimizeSocialImages() {
+  ['og:image', 'og:image:secure_url', 'twitter:image'].forEach((prop) => {
+    const meta = document.head.querySelector(`meta[property="${prop}"], meta[name="${prop}"]`);
+    if (!meta || !meta.content) return;
+    try {
+      const url = new URL(meta.content, window.location.href);
+      if (!url.pathname.includes('/media_')) return;
+      url.searchParams.set('width', '1200');
+      url.searchParams.set('format', 'jpg');
+      url.searchParams.set('optimize', 'medium');
+      meta.setAttribute('content', url.href);
+    } catch {
+      // leave the original value untouched
+    }
+  });
+}
+
+/**
  * Turns `/widgets/...` links into widget blocks.
  * @param {Element} main The container element
  */
@@ -176,6 +197,18 @@ function decorateSectionMetadata(main) {
 }
 
 /**
+ * Marks the first image (LCP candidate) as eager so it is never lazy-loaded.
+ * @param {Element} main The main container element
+ */
+function eagerLoadFirstImage(main) {
+  const firstImg = main.querySelector('.section img');
+  if (firstImg) {
+    firstImg.setAttribute('loading', 'eager');
+    firstImg.setAttribute('fetchpriority', 'high');
+  }
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -187,6 +220,17 @@ export function decorateMain(main) {
   decorateSectionMetadata(main);
   decorateBlocks(main);
   decorateButtons(main);
+  eagerLoadFirstImage(main);
+}
+
+/**
+ * Forces the LCP candidate (first image in the section) to load eagerly,
+ * even if it is already complete or was authored/rendered as lazy.
+ * @param {Element} section The first section
+ */
+function eagerFirstImage(section) {
+  const img = section && section.querySelector('img');
+  if (img) img.setAttribute('loading', 'eager');
 }
 
 /**
@@ -196,11 +240,18 @@ export function decorateMain(main) {
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
+  optimizeSocialImages();
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
     document.body.classList.add('appear');
-    await loadSection(main.querySelector('.section'), waitForFirstImage);
+    const firstSection = main.querySelector('.section');
+    eagerFirstImage(firstSection);
+    await loadSection(firstSection, async (section) => {
+      // blocks may have rebuilt the image as lazy during decoration
+      eagerFirstImage(section);
+      await waitForFirstImage(section);
+    });
   }
 
   try {
