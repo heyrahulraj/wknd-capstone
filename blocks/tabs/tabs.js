@@ -1,5 +1,7 @@
 // eslint-disable-next-line import/no-unresolved
 import { toClassName } from '../../scripts/aem.js';
+// eslint-disable-next-line import/no-unresolved
+import { fetchPlaceholders } from '../../scripts/aem.js';
 
 /**
  * Tabs block. Each authored row is one tab:
@@ -9,10 +11,12 @@ import { toClassName } from '../../scripts/aem.js';
  * @param {Element} block The tabs block element
  */
 export default async function decorate(block) {
+  const placeholders = await fetchPlaceholders();
+
   // build tablist
   const tablist = document.createElement('div');
   tablist.className = 'tabs-list';
-  tablist.title = 'Explore the available adventure categories';
+  tablist.title = placeholders.tabsListTitle || '';
   tablist.setAttribute('role', 'tablist');
 
   const rows = [...block.children];
@@ -35,7 +39,7 @@ export default async function decorate(block) {
     // build tab button from the label cell
     const button = document.createElement('button');
     button.className = 'tabs-tab';
-    button.title = 'Select this adventure content panel';
+    button.title = placeholders.tabsTabTitle || '';
     button.id = `tab-${id}`;
     button.innerHTML = labelCell.innerHTML;
     button.setAttribute('aria-controls', `tabpanel-${id}`);
