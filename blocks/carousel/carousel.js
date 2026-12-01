@@ -1,3 +1,5 @@
+import { fetchPlaceholders } from '../../scripts/aem.js';
+
 function updateActiveSlide(slide) {
   const block = slide.closest('.carousel');
   const slideIndex = parseInt(slide.dataset.slideIndex, 10);
@@ -108,6 +110,8 @@ export default async function decorate(block) {
   block.setAttribute('id', `carousel-${carouselId}`);
   const rows = block.querySelectorAll(':scope > div');
 
+  const placeholders = await fetchPlaceholders().catch(() => ({}));
+
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Carousel');
 
@@ -123,7 +127,7 @@ export default async function decorate(block) {
   // A single <nav> holds both the indicator dots and the prev/next buttons as
   // siblings, so they lay out on one control row (dots centered, arrows right).
   const slideControlsNav = document.createElement('nav');
-  slideControlsNav.title = 'Browse the available carousel slides';
+  slideControlsNav.title = placeholders.carouselSlideControlsTitle || 'Browse the available carousel slides';
   slideControlsNav.setAttribute('aria-label', 'Carousel Slide Controls');
 
   const slideIndicators = document.createElement('ol');
@@ -138,8 +142,8 @@ export default async function decorate(block) {
   `;
   const previousButton = slideNavButtons.querySelector('.slide-prev');
   const nextButton = slideNavButtons.querySelector('.slide-next');
-  if (previousButton) previousButton.title = 'View the previous adventure slide';
-  if (nextButton) nextButton.title = 'View the next adventure slide';
+  if (previousButton) previousButton.title = placeholders.carouselPreviousSlideTitle || 'View the previous adventure slide';
+  if (nextButton) nextButton.title = placeholders.carouselNextSlideTitle || 'View the next adventure slide';
   slideControlsNav.append(slideNavButtons);
 
   block.append(slideControlsNav);
@@ -154,7 +158,7 @@ export default async function decorate(block) {
       indicator.dataset.targetSlide = idx;
       indicator.innerHTML = `<button type="button" aria-label="Show Slide ${idx + 1} of ${rows.length}"></button>`;
       const indicatorButton = indicator.querySelector('button');
-      if (indicatorButton) indicatorButton.title = 'Jump to this adventure slide';
+      if (indicatorButton) indicatorButton.title = placeholders.carouselJumpToSlideTitle || 'Jump to this adventure slide';
       slideIndicators.append(indicator);
     }
     row.remove();
