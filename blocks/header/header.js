@@ -60,22 +60,55 @@ function buildSearch(scope) {
 }
 
 /**
+ * Fetches the locale's placeholders.json and returns a key->value map with
+ * camel-cased keys. Returns an empty object on any failure.
+ * @returns {Promise<Object<string, string>>} The placeholders
+ */
+async function getPlaceholders() {
+  try {
+    const segments = window.location.pathname.split('/').filter(Boolean);
+    const prefix = segments.length >= 2 ? `/${segments[0]}/${segments[1]}` : '';
+    const resp = await fetch(`${prefix}/placeholders.json`);
+    if (!resp.ok) return {};
+    const json = await resp.json();
+    const data = json && json.data;
+    const toCamel = (key) => {
+      const camel = String(key).trim().replace(/[^a-zA-Z0-9]+(.)/g, (m, c) => c.toUpperCase());
+      return camel.charAt(0).toLowerCase() + camel.slice(1);
+    };
+    const result = {};
+    if (Array.isArray(data)) {
+      data.forEach((row) => {
+        if (row && row.Key && row.Text) result[toCamel(row.Key)] = row.Text;
+      });
+    } else if (data && typeof data === 'object') {
+      Object.keys(data).forEach((k) => { result[toCamel(k)] = data[k]; });
+    }
+    return result;
+  } catch (e) {
+    return {};
+  }
+}
+
+/**
  * Wires the locale selector: the first list in the utility section becomes a
  * click-toggle dropdown whose trigger shows the current locale + flag.
  * @param {Element} section The utility section
  */
-function buildLocale(section) {
+async function buildLocale(section) {
   const list = section.querySelector('ul');
   if (!list) return;
+  const placeholders = await getPlaceholders();
+  const label = placeholders.toggleLanguage || 'Toggle Language';
   const current = list.querySelector('li a');
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'nav-locale-toggle';
   trigger.title = 'Choose your preferred website language';
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-label', `Toggle Language ${current ? current.textContent.trim() : ''}`);
-  const flag = current ? current.querySelector('img') : null;
-  trigger.innerHTML = `${flag ? flag.outerHTML : ''}<span>${current ? current.textContent.trim() : 'Language'}</span>`;
+  trigger.setAttribute('aria-label', `${label} ${current?.textContent?.trim() || ''}`.trim());
+  const flag = current?.querySelector('img') || null;
+  trigger.innerHTML = `${flag ? flag.outerHTML : ''}<span>${current?.textContent?.trim() || 'Language'}</span>`;
 
   const wrapper = document.createElement('div');
   wrapper.className = 'nav-locale';
@@ -171,7 +204,7 @@ export default async function decorate(block) {
   });
 
   const navUtility = nav.querySelector('.nav-utility');
-  if (navUtility) buildLocale(navUtility);
+  if (navUtility) await buildLocale(navUtility);
 
   const navBrand = nav.querySelector('.nav-brand');
   if (navBrand) {
